@@ -361,10 +361,11 @@
           <label for="rit-datum">Datum</label>
           <input type="date" id="rit-datum">
         </div>
-        <div class="field">
+        <div class="field field-with-button">
           <label for="rit-doel">Klant / doel</label>
           <input type="text" id="rit-doel" list="klanten-datalist" placeholder="Klantnaam of omschrijving" oninput="opDoelInvoer()">
           <datalist id="klanten-datalist"></datalist>
+          <button type="button" class="mini-btn" onclick="ritDoelAlsKlantOpslaan()">+ Opslaan als klant</button>
         </div>
       </div>
       <div class="form-grid">
@@ -790,6 +791,54 @@
     klantenRender();
   }
 
+  function klantBestaat(naam) {
+    naam = (naam || '').trim().toLowerCase();
+    return klanten.some(k => k.naam.toLowerCase() === naam);
+  }
+
+  function klantSnelToevoegen(naam, adres) {
+    naam = (naam || '').trim();
+    adres = (adres || '').trim();
+    if (!naam) {
+      alert('Geen klant/doel opgegeven om toe te voegen.');
+      return;
+    }
+    if (klantBestaat(naam)) {
+      alert(`Klant "${naam}" bestaat al.`);
+      return;
+    }
+    if (!adres) {
+      const ingevoerd = prompt(`Adres voor "${naam}":`, '');
+      if (ingevoerd === null) return;
+      adres = ingevoerd.trim();
+      if (!adres) {
+        alert('Adres is verplicht om een klant toe te voegen.');
+        return;
+      }
+    }
+    klanten.push({ naam, adres });
+    bewaar('km-klanten', klanten);
+    klantenRender();
+    alert(`Klant "${naam}" toegevoegd.`);
+  }
+
+  function ritDoelAlsKlantOpslaan() {
+    const naam = document.getElementById('rit-doel').value.trim();
+    const adres = document.getElementById('rit-naar').value.trim();
+    klantSnelToevoegen(naam, adres);
+  }
+
+  function klantSnelToevoegenVanRit(ritId) {
+    const rit = ritten.find(r => r.id === ritId);
+    if (!rit) return;
+    klantSnelToevoegen(rit.doel, rit.naar);
+  }
+
+  function klantSnelKnopHtml(rit) {
+    if (!rit || !rit.doel || klantBestaat(rit.doel)) return '';
+    return `<button class="secondary icon-btn" title="Als klant opslaan" onclick="klantSnelToevoegenVanRit('${rit.id}')">➕</button>`;
+  }
+
   async function opDoelInvoer() {
     const naam = document.getElementById('rit-doel').value.trim();
     const klant = klanten.find(k => k.naam.toLowerCase() === naam.toLowerCase());
@@ -1210,6 +1259,7 @@
               html += `
                 <td class="right" rowspan="${totaalRows}">
                   <span class="acties">
+                    ${klantSnelKnopHtml(rit)}
                     <button class="danger icon-btn" title="Verwijder" onclick="groepVerwijderen('${r.groepId}')">🗑️</button>
                   </span>
                 </td>
@@ -1233,6 +1283,7 @@
                 <td class="right">${formatKm(heen.km)}</td>
                 <td class="right" rowspan="2">
                   <span class="acties">
+                    ${klantSnelKnopHtml(heen)}
                     <button class="secondary icon-btn" title="Bewerk" onclick="ritBewerken('${heen.id}')">✏️</button>
                     <button class="danger icon-btn" title="Verwijder" onclick="retourVerwijderen('${heen.retourPaarId}')">🗑️</button>
                   </span>
@@ -1260,6 +1311,7 @@
               <td class="right">${formatKm(rit.km)}</td>
               <td class="right">
                 <span class="acties">
+                  ${klantSnelKnopHtml(rit)}
                   <button class="secondary icon-btn" title="Bewerk" onclick="ritBewerken('${rit.id}')">✏️</button>
                   <button class="danger icon-btn" title="Verwijder" onclick="ritVerwijderen('${rit.id}')">🗑️</button>
                 </span>
