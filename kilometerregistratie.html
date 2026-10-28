@@ -15,6 +15,12 @@
     --wit: #ffffff;
     --grijs: #6b7280;
     --rand: #e2e0db;
+    --ink: #2b2b2b;
+    --zacht: #faf9f6;
+    --grid: #e8e6e1;
+    /* Seriekleuren voor grafieken: gevalideerd op contrast en kleurenblindheid */
+    --serie-silva: #35649b;
+    --serie-masus: #c8860f;
   }
   * { box-sizing: border-box; }
   body {
@@ -41,23 +47,216 @@
     margin-bottom: 20px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 16px;
-    text-align: center;
+  /* ---------- Dashboard ---------- */
+  .filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    margin-bottom: 20px;
   }
-  .stat-value {
-    font-size: 1.8em;
-    font-weight: 700;
-    color: var(--blauw);
-    font-family: 'Playfair Display', Georgia, serif;
-  }
-  .stat-label {
-    color: var(--grijs);
+  .filterbar .field { flex: 1 1 160px; min-width: 0; max-width: 240px; }
+  .filterbar .scope {
+    margin: 0 0 8px;
     font-size: 0.85em;
-    margin-top: 4px;
+    color: var(--grijs);
   }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    min-width: 0;
+    background: var(--wit);
+    border: 1px solid var(--rand);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .kpi-label {
+    font-size: 0.82em;
+    color: var(--grijs);
+    font-weight: 500;
+  }
+  .kpi-value {
+    font-weight: 600;
+    font-size: 1.75em;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 6px;
+    white-space: nowrap;
+  }
+  .kpi-sub {
+    font-size: 0.8em;
+    color: var(--grijs);
+    margin-top: 6px;
+  }
+  .kpi.hero { grid-column: span 2; }
+  .kpi.hero .kpi-value {
+    font-size: 3em;
+    color: var(--blauw);
+  }
+  .kpi-eenheid {
+    font-size: 0.4em;
+    font-weight: 500;
+    color: var(--grijs);
+    margin-left: 4px;
+  }
+  @media (max-width: 560px) {
+    body { padding: 14px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi.hero { grid-column: span 1; }
+    .kpi.hero .kpi-value { font-size: 2.4em; }
+    .filterbar .field { max-width: none; }
+  }
+  .adm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .adm-card {
+    min-width: 0;
+    border: 1px solid var(--rand);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--zacht);
+  }
+  .adm-naam {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 0.95em;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex: none;
+  }
+  .swatch.lijn { width: 14px; height: 3px; border-radius: 2px; }
+  .adm-cijfers {
+    display: flex;
+    gap: 24px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .adm-cijfer .waarde {
+    font-weight: 600;
+    font-size: 1.15em;
+    font-variant-numeric: tabular-nums;
+  }
+  .adm-cijfer .wat {
+    font-size: 0.78em;
+    color: var(--grijs);
+  }
+  .legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 0.85em;
+    color: var(--grijs);
+    margin-bottom: 6px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+
+  /* ---------- Grafiek ---------- */
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { display: block; width: 100%; }
+  .chart-band { fill: transparent; cursor: default; }
+  .chart-band:focus-visible { outline: 2px solid var(--blauw); }
+  .tip {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    background: var(--wit);
+    border: 1px solid var(--rand);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.10);
+    padding: 9px 11px;
+    font-size: 0.82em;
+    min-width: 140px;
+    z-index: 20;
+  }
+  .tip.zichtbaar { opacity: 1; }
+  .tip-titel {
+    font-weight: 600;
+    color: var(--blauw);
+    margin-bottom: 5px;
+  }
+  .tip-rij {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 3px;
+  }
+  .tip-naam { color: var(--grijs); flex: 1; }
+  .tip-waarde { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip-totaal {
+    border-top: 1px solid var(--rand);
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+
+  /* ---------- Balkjes top-klanten ---------- */
+  .balk-rij {
+    display: grid;
+    grid-template-columns: minmax(90px, 170px) 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 7px 0;
+  }
+  .balk-rij + .balk-rij { border-top: 1px solid var(--grid); }
+  .balk-naam {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  .balk-naam .adm {
+    display: block;
+    font-size: 0.82em;
+    color: var(--grijs);
+  }
+  .balk-spoor { background: var(--zacht); border-radius: 0 4px 4px 0; }
+  .balk-vulling {
+    height: 14px;
+    border-radius: 0 4px 4px 0;
+    min-width: 2px;
+  }
+  .balk-waarde {
+    font-size: 0.9em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ---------- Tabellen ---------- */
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.matrix { font-size: 0.9em; }
+  table.matrix thead th {
+    border-bottom: 1px solid var(--rand);
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+  table.matrix thead th.groep {
+    text-align: center;
+    color: var(--ink);
+    padding-bottom: 6px;
+  }
+  table.matrix tbody tr:hover { background: var(--zacht); }
+  table.matrix tfoot td {
+    font-weight: 700;
+    border-top: 2px solid var(--rand);
+    border-bottom: none;
+    color: var(--blauw);
+  }
+  .scheiding { border-left: 1px solid var(--grid); }
+  .nul { color: #b8b5ae; }
+  .tabel-scroll { overflow-x: auto; max-width: 100%; }
+  .month-header .num { white-space: nowrap; }
+  .maand-naam { white-space: nowrap; }
   label {
     display: block;
     font-weight: 600;
@@ -164,7 +363,14 @@
     font-weight: 700;
     color: var(--blauw);
   }
-  .month-header td { padding: 10px 6px; }
+  .month-header td { padding: 10px 6px; vertical-align: middle; }
+  .month-header .maand-split {
+    display: block;
+    font-weight: 500;
+    font-size: 0.85em;
+    color: var(--grijs);
+    margin-top: 2px;
+  }
   details > summary {
     cursor: pointer;
     font-weight: 700;
@@ -292,30 +498,54 @@
   <h1>Kilometerregistratie</h1>
 
   <div class="tabs">
-    <button class="tab-btn active" id="tab-btn-kilometerregistratie" onclick="toonTab('kilometerregistratie')">Kilometerregistratie</button>
+    <button class="tab-btn active" id="tab-btn-dashboard" onclick="toonTab('dashboard')">Dashboard</button>
+    <button class="tab-btn" id="tab-btn-ritten" onclick="toonTab('ritten')">Ritten</button>
     <button class="tab-btn" id="tab-btn-export" onclick="toonTab('export')">Export</button>
   </div>
 
-  <!-- Kilometerregistratie -->
-  <div class="tab-content active" id="tab-kilometerregistratie">
-    <!-- Statistieken -->
+  <!-- Dashboard -->
+  <div class="tab-content active" id="tab-dashboard">
+    <div class="filterbar">
+      <div class="field">
+        <label for="dash-jaar">Jaar</label>
+        <select id="dash-jaar" onchange="dashboardFilterGewijzigd()"></select>
+      </div>
+      <div class="field">
+        <label for="dash-admin">Administratie</label>
+        <select id="dash-admin" onchange="dashboardFilterGewijzigd()"></select>
+      </div>
+      <p class="scope" id="dash-scope"></p>
+    </div>
+
+    <div class="kpi-grid" id="dash-kpi"></div>
+
+    <div class="card" id="dash-admins-card">
+      <h2>Totaal per administratie</h2>
+      <div class="adm-grid" id="dash-admins"></div>
+    </div>
+
     <div class="card">
-      <div class="stats">
-        <div>
-          <div class="stat-value" id="stat-km">0</div>
-          <div class="stat-label">Kilometers dit jaar</div>
-        </div>
-        <div>
-          <div class="stat-value" id="stat-vergoeding">€ 0,00</div>
-          <div class="stat-label">Vergoeding dit jaar</div>
-        </div>
-        <div>
-          <div class="stat-value" id="stat-ritten">0</div>
-          <div class="stat-label">Ritten dit jaar</div>
-        </div>
+      <h2>Kilometers per maand</h2>
+      <div class="legend" id="dash-legend"></div>
+      <div class="chart-wrap" id="dash-chart-wrap">
+        <div id="dash-chart"></div>
+        <div class="tip" id="dash-tip"></div>
       </div>
     </div>
 
+    <div class="card">
+      <h2>Kilometers en vergoeding per maand</h2>
+      <div class="tabel-scroll" id="dash-matrix"></div>
+    </div>
+
+    <div class="card">
+      <h2>Meest bezochte klanten</h2>
+      <div id="dash-klanten"></div>
+    </div>
+  </div>
+
+  <!-- Ritten -->
+  <div class="tab-content" id="tab-ritten">
     <!-- Adresboek -->
     <div class="card">
       <details>
@@ -366,6 +596,10 @@
           <input type="text" id="rit-doel" list="klanten-datalist" placeholder="Klantnaam of omschrijving" oninput="opDoelInvoer()">
           <datalist id="klanten-datalist"></datalist>
           <button type="button" class="mini-btn" onclick="ritDoelAlsKlantOpslaan()">+ Opslaan als klant</button>
+        </div>
+        <div class="field">
+          <label for="rit-administratie">Administratie</label>
+          <select id="rit-administratie"></select>
         </div>
       </div>
       <div class="form-grid">
@@ -427,7 +661,17 @@
     <!-- Overzicht -->
     <div class="card">
       <h2>Overzicht per maand</h2>
-      <div id="overzicht"></div>
+      <div class="filterbar">
+        <div class="field">
+          <label for="overzicht-jaar">Jaar</label>
+          <select id="overzicht-jaar" onchange="renderOverzicht()"></select>
+        </div>
+        <div class="field">
+          <label for="overzicht-admin">Administratie</label>
+          <select id="overzicht-admin" onchange="renderOverzicht()"></select>
+        </div>
+      </div>
+      <div class="tabel-scroll" id="overzicht"></div>
     </div>
   </div>
 
@@ -468,9 +712,24 @@
             <option value="">Alle klanten</option>
           </select>
         </div>
+        <div class="field">
+          <label for="export-administratie">Administratie</label>
+          <select id="export-administratie"></select>
+        </div>
       </div>
       <div class="actions-row">
         <button class="amber" onclick="exportCSV()">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Back-up -->
+    <div class="card">
+      <h2>Back-up</h2>
+      <p>Zet alle ritten, klanten en instellingen in één JSON-bestand, of lees een eerdere back-up terug.</p>
+      <div class="actions-row">
+        <button class="secondary" onclick="exportJSON()">Back-up downloaden</button>
+        <label class="secondary" for="import-bestand" style="display:inline-block; padding:8px 14px; border:1px solid var(--blauw); border-radius:6px; color:var(--blauw); cursor:pointer; margin-bottom:0;">Back-up inlezen</label>
+        <input type="file" id="import-bestand" accept="application/json" style="display:none" onchange="importJSON(event)">
       </div>
     </div>
 
@@ -492,11 +751,49 @@
     localStorage.setItem(sleutel, JSON.stringify(waarde));
   }
 
+  // ---------- Administraties ----------
+  const ADMINISTRATIES = [
+    { id: 'silva', naam: 'Silva Advies', kleur: '#35649b' },
+    { id: 'masus', naam: 'Masus', kleur: '#c8860f' }
+  ];
+  function administratie(id) {
+    return ADMINISTRATIES.find(a => a.id === id) || ADMINISTRATIES[0];
+  }
+  function administratieNaam(id) {
+    return administratie(id).naam;
+  }
+  function administratieKleur(id) {
+    return administratie(id).kleur;
+  }
+  function administratieSlug(id) {
+    return administratieNaam(id).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  }
+  function administratieOptiesHtml() {
+    return ADMINISTRATIES.map(a => `<option value="${a.id}">${escapeHtml(a.naam)}</option>`).join('');
+  }
+  function migreerRitten(lijst) {
+    let gewijzigd = false;
+    lijst.forEach(r => {
+      if (!r.administratie) {
+        r.administratie = 'silva';
+        gewijzigd = true;
+      }
+    });
+    return gewijzigd;
+  }
+
   let ritten = laad('km-ritten', []);
   let klanten = laad('km-klanten', []);
   let routes = laad('km-routes', {});
-  let instellingen = laad('km-instellingen', { thuisadres: '', tarief: 0.23 });
+  let instellingen = laad('km-instellingen', { thuisadres: '', tarief: 0.23, laatsteAdministratie: 'silva' });
   let adresCoordinaten = laad('km-adres-coords', {});
+
+  if (migreerRitten(ritten)) {
+    bewaar('km-ritten', ritten);
+  }
+  if (!instellingen.laatsteAdministratie) {
+    instellingen.laatsteAdministratie = 'silva';
+  }
 
   // ---------- Tabs ----------
   function toonTab(naam) {
@@ -505,6 +802,8 @@
     document.getElementById('tab-' + naam).classList.add('active');
     document.getElementById('tab-btn-' + naam).classList.add('active');
     if (naam === 'export') vulExportFilters();
+    // De grafiek heeft de breedte van een zichtbare kaart nodig
+    if (naam === 'dashboard') renderDashboard();
   }
 
   // ---------- Helpers ----------
@@ -525,15 +824,48 @@
     return d.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
+  const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+  const MAANDEN_KORT = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+
   function maandNaam(jaar, maand) {
-    const namen = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-    return namen[maand] + ' ' + jaar;
+    return MAANDEN[maand] + ' ' + jaar;
+  }
+
+  // Heen- en terugreis en etappes van een rit met tussenstops horen bij
+  // dezelfde rit; voor het tellen van "ritten" zijn dat er dus samen één.
+  function ritGroepKey(rit) {
+    return rit.groepId || rit.retourPaarId || rit.id;
+  }
+
+  function aantalRitten(lijst) {
+    return new Set(lijst.map(ritGroepKey)).size;
+  }
+
+  function huidigTarief() {
+    return instellingen.tarief != null ? instellingen.tarief : 0.23;
+  }
+
+  function ritJaar(rit) {
+    return Number(rit.datum.slice(0, 4));
+  }
+
+  function ritMaand(rit) {
+    return Number(rit.datum.slice(5, 7)) - 1;
+  }
+
+  function beschikbareJaren() {
+    const jaren = [...new Set(ritten.map(ritJaar))].sort((a, b) => b - a);
+    const nu = new Date().getFullYear();
+    if (!jaren.includes(nu)) jaren.unshift(nu);
+    return jaren;
   }
 
   // ---------- Instellingen ----------
   function instellingenLaden() {
     document.getElementById('thuisadres').value = instellingen.thuisadres || '';
     document.getElementById('tarief').value = instellingen.tarief != null ? instellingen.tarief : 0.23;
+    document.getElementById('rit-administratie').innerHTML = administratieOptiesHtml();
+    document.getElementById('rit-administratie').value = instellingen.laatsteAdministratie || 'silva';
   }
 
   document.getElementById('thuisadres').addEventListener('change', () => {
@@ -546,6 +878,12 @@
     instellingen.tarief = isNaN(waarde) ? 0.23 : waarde;
     bewaar('km-instellingen', instellingen);
     renderOverzicht();
+    renderDashboard();
+  });
+
+  document.getElementById('rit-administratie').addEventListener('change', () => {
+    instellingen.laatsteAdministratie = document.getElementById('rit-administratie').value;
+    bewaar('km-instellingen', instellingen);
   });
 
   // ---------- Adres-suggesties (Nominatim / OpenStreetMap) ----------
@@ -958,6 +1296,7 @@
     const van = document.getElementById('rit-van').value.trim();
     const naar = document.getElementById('rit-naar').value.trim();
     const doel = document.getElementById('rit-doel').value.trim();
+    const administratie = document.getElementById('rit-administratie').value;
     const heeftTussenstops = tussenstops.length > 0;
 
     if (heeftTussenstops) {
@@ -1007,7 +1346,7 @@
         routes[routeKey(leg.van, leg.naar)] = leg.km;
         const ritObj = {
           id: Date.now().toString() + '-' + i,
-          datum, van: leg.van, naar: leg.naar, km: leg.km, doel,
+          datum, van: leg.van, naar: leg.naar, km: leg.km, doel, administratie,
           groepId, groepVolgorde: i, groepAantal: legData.length
         };
         ritten.push(ritObj);
@@ -1019,7 +1358,7 @@
           routes[routeKey(leg.naar, leg.van)] = leg.km;
           ritten.push({
             id: Date.now().toString() + '-r' + i,
-            datum, van: leg.naar, naar: leg.van, km: leg.km, doel,
+            datum, van: leg.naar, naar: leg.van, km: leg.km, doel, administratie,
             groepId, groepVolgorde: legData.length + i, groepAantal: legData.length * 2,
             isRetour: true
           });
@@ -1030,7 +1369,7 @@
       bewaar('km-ritten', ritten);
       bewerkenAnnuleren();
       renderOverzicht();
-      renderStats();
+      renderDashboard();
       return;
     }
 
@@ -1058,17 +1397,17 @@
         const oudeRit = ritten[index];
         if (retour) {
           const paarId = oudeRit.retourPaarId || Date.now().toString() + '-paar';
-          ritten[index] = { id: bewerkRitId, datum, van, naar, km, doel, retourPaarId: paarId, retourRichting: 'heen' };
+          ritten[index] = { id: bewerkRitId, datum, van, naar, km, doel, administratie, retourPaarId: paarId, retourRichting: 'heen' };
           const terugId = oudeRit.retourPaarId
             ? ritten.find(r => r.retourPaarId === oudeRit.retourPaarId && r.id !== bewerkRitId)?.id
             : null;
           if (terugId) {
             const terugIndex = ritten.findIndex(r => r.id === terugId);
-            ritten[terugIndex] = { id: terugId, datum, van: naar, naar: van, km: kmRetour, doel, retourPaarId: paarId, retourRichting: 'terug' };
+            ritten[terugIndex] = { id: terugId, datum, van: naar, naar: van, km: kmRetour, doel, administratie, retourPaarId: paarId, retourRichting: 'terug' };
           } else {
             ritten.splice(index + 1, 0, {
               id: Date.now().toString() + '-t',
-              datum, van: naar, naar: van, km: kmRetour, doel,
+              datum, van: naar, naar: van, km: kmRetour, doel, administratie,
               retourPaarId: paarId, retourRichting: 'terug'
             });
           }
@@ -1076,7 +1415,7 @@
           if (oudeRit.retourPaarId) {
             ritten = ritten.filter(r => !(r.retourPaarId === oudeRit.retourPaarId && r.id !== bewerkRitId));
           }
-          ritten[ritten.findIndex(r => r.id === bewerkRitId)] = { id: bewerkRitId, datum, van, naar, km, doel };
+          ritten[ritten.findIndex(r => r.id === bewerkRitId)] = { id: bewerkRitId, datum, van, naar, km, doel, administratie };
         }
       }
       bewerkRitId = null;
@@ -1084,18 +1423,18 @@
       const paarId = Date.now().toString() + '-paar';
       ritten.push({
         id: Date.now().toString() + '-h',
-        datum, van, naar, km, doel,
+        datum, van, naar, km, doel, administratie,
         retourPaarId: paarId, retourRichting: 'heen'
       });
       ritten.push({
         id: Date.now().toString() + '-t',
-        datum, van: naar, naar: van, km: kmRetour, doel,
+        datum, van: naar, naar: van, km: kmRetour, doel, administratie,
         retourPaarId: paarId, retourRichting: 'terug'
       });
     } else {
       ritten.push({
         id: Date.now().toString(),
-        datum, van, naar, km, doel
+        datum, van, naar, km, doel, administratie
       });
     }
     bewaar('km-ritten', ritten);
@@ -1103,7 +1442,7 @@
     bewerkenAnnuleren();
 
     renderOverzicht();
-    renderStats();
+    renderDashboard();
   }
 
   function ritBewerken(id) {
@@ -1119,6 +1458,7 @@
     document.getElementById('rit-van').value = editRit.van;
     document.getElementById('rit-naar').value = editRit.naar;
     document.getElementById('rit-doel').value = editRit.doel;
+    document.getElementById('rit-administratie').value = editRit.administratie;
     document.getElementById('rit-retour').checked = !!editRit.retourPaarId;
     document.getElementById('rit-km').value = editRit.km;
     if (editRit.retourPaarId) {
@@ -1130,7 +1470,7 @@
     document.getElementById('rit-submit-btn').textContent = 'Wijziging opslaan';
     document.getElementById('rit-cancel-btn').style.display = '';
 
-    toonTab('kilometerregistratie');
+    toonTab('ritten');
     document.querySelector('.card:has(#rit-submit-btn)').scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -1146,6 +1486,7 @@
     document.getElementById('rit-km-retour').value = '';
     document.getElementById('retour-km-veld').style.display = 'none';
     document.getElementById('rit-retour-multi').checked = false;
+    document.getElementById('rit-administratie').value = instellingen.laatsteAdministratie || 'silva';
     document.getElementById('rit-submit-btn').textContent = 'Rit toevoegen';
     document.getElementById('rit-cancel-btn').style.display = 'none';
     renderTussenstops();
@@ -1156,7 +1497,7 @@
     ritten = ritten.filter(r => r.id !== id);
     bewaar('km-ritten', ritten);
     renderOverzicht();
-    renderStats();
+    renderDashboard();
   }
 
   function retourVerwijderen(paarId) {
@@ -1164,7 +1505,7 @@
     ritten = ritten.filter(r => r.retourPaarId !== paarId);
     bewaar('km-ritten', ritten);
     renderOverzicht();
-    renderStats();
+    renderDashboard();
   }
 
   function groepVerwijderen(groepId) {
@@ -1172,34 +1513,451 @@
     ritten = ritten.filter(r => r.groepId !== groepId);
     bewaar('km-ritten', ritten);
     renderOverzicht();
-    renderStats();
+    renderDashboard();
   }
 
-  // ---------- Statistieken (huidig jaar) ----------
-  function renderStats() {
-    const huidigJaar = new Date().getFullYear();
-    const tarief = instellingen.tarief != null ? instellingen.tarief : 0.23;
-    const ritenDitJaar = ritten.filter(r => new Date(r.datum).getFullYear() === huidigJaar);
-    const totaalKm = ritenDitJaar.reduce((s, r) => s + r.km, 0);
-    const totaalVergoeding = totaalKm * tarief;
+  // ---------- Dashboard ----------
+  function vulDashboardFilters() {
+    const jaarSelect = document.getElementById('dash-jaar');
+    const adminSelect = document.getElementById('dash-admin');
+    const jaren = beschikbareJaren();
+    const vorige = Number(jaarSelect.value);
 
-    document.getElementById('stat-km').textContent = formatKm(totaalKm);
-    document.getElementById('stat-vergoeding').textContent = formatGeld(totaalVergoeding);
-    document.getElementById('stat-ritten').textContent = ritenDitJaar.length;
+    jaarSelect.innerHTML = jaren.map(j => `<option value="${j}">${j}</option>`).join('');
+    jaarSelect.value = jaren.includes(vorige) ? vorige : jaren[0];
+
+    if (!adminSelect.innerHTML) {
+      adminSelect.innerHTML = '<option value="">Alle administraties</option>' + administratieOptiesHtml();
+      adminSelect.value = '';
+    }
+  }
+
+  function dashboardFilterGewijzigd() {
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    vulDashboardFilters();
+
+    const jaar = Number(document.getElementById('dash-jaar').value);
+    const adminFilter = document.getElementById('dash-admin').value;
+    const tarief = huidigTarief();
+    const series = adminFilter ? [administratie(adminFilter)] : ADMINISTRATIES;
+
+    const inScope = ritten.filter(r => ritJaar(r) === jaar && (!adminFilter || r.administratie === adminFilter));
+
+    document.getElementById('dash-scope').textContent =
+      `Vergoeding gerekend tegen ${formatGeld(tarief).replace(/,(\d)0$/, ',$1')} per kilometer `
+      + '(aan te passen bij Adresboek & instellingen op het tabblad Ritten).';
+
+    // Kilometers en ritten per maand per administratie
+    const perMaand = MAANDEN.map(() => {
+      const cel = { km: {}, totaalKm: 0, ritten: {}, alleRitten: [] };
+      ADMINISTRATIES.forEach(a => { cel.km[a.id] = 0; cel.ritten[a.id] = []; });
+      return cel;
+    });
+    inScope.forEach(r => {
+      const cel = perMaand[ritMaand(r)];
+      cel.km[r.administratie] = (cel.km[r.administratie] || 0) + r.km;
+      cel.totaalKm += r.km;
+      (cel.ritten[r.administratie] = cel.ritten[r.administratie] || []).push(r);
+      cel.alleRitten.push(r);
+    });
+
+    renderDashboardKpis(inScope, perMaand, jaar, tarief);
+    renderDashboardAdministraties(inScope, jaar, tarief, adminFilter);
+    renderDashboardLegend(series);
+    renderMaandChart(perMaand, series);
+    renderMaandMatrix(perMaand, series, tarief);
+    renderTopKlanten(inScope, tarief);
+  }
+
+  function renderDashboardKpis(inScope, perMaand, jaar, tarief) {
+    const totaalKm = inScope.reduce((s, r) => s + r.km, 0);
+    const ritAantal = aantalRitten(inScope);
+    const maandenMetRitten = perMaand.filter(c => c.totaalKm > 0).length;
+
+    let drukste = -1;
+    perMaand.forEach((c, i) => {
+      if (c.totaalKm > 0 && (drukste === -1 || c.totaalKm > perMaand[drukste].totaalKm)) drukste = i;
+    });
+
+    const tegels = [
+      {
+        hero: true,
+        label: 'Kilometers in ' + jaar,
+        waarde: formatKm(totaalKm),
+        eenheid: 'km',
+        sub: maandenMetRitten > 0
+          ? `verdeeld over ${maandenMetRitten} ${maandenMetRitten === 1 ? 'maand' : 'maanden'}`
+          : 'nog geen ritten geregistreerd'
+      },
+      {
+        label: 'Vergoeding',
+        waarde: formatGeld(totaalKm * tarief),
+        sub: 'over heel ' + jaar
+      },
+      {
+        label: 'Ritten',
+        waarde: String(ritAantal),
+        sub: `${inScope.length} ${inScope.length === 1 ? 'ritregel' : 'ritregels'} incl. retour`
+      },
+      {
+        label: 'Drukste maand',
+        waarde: drukste === -1 ? '–' : MAANDEN[drukste].charAt(0).toUpperCase() + MAANDEN[drukste].slice(1),
+        sub: drukste === -1 ? 'geen gegevens' : formatKm(perMaand[drukste].totaalKm) + ' km'
+      }
+    ];
+
+    document.getElementById('dash-kpi').innerHTML = tegels.map(t => `
+      <div class="kpi${t.hero ? ' hero' : ''}">
+        <div class="kpi-label">${escapeHtml(t.label)}</div>
+        <div class="kpi-value">${escapeHtml(t.waarde)}${t.eenheid ? `<span class="kpi-eenheid">${t.eenheid}</span>` : ''}</div>
+        <div class="kpi-sub">${escapeHtml(t.sub)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderDashboardAdministraties(inScope, jaar, tarief, adminFilter) {
+    const kaart = document.getElementById('dash-admins-card');
+    // Bij een filter op één administratie zeggen de KPI-tegels dit al
+    kaart.style.display = adminFilter ? 'none' : '';
+    if (adminFilter) return;
+
+    const totaalKm = inScope.reduce((s, r) => s + r.km, 0);
+
+    document.getElementById('dash-admins').innerHTML = ADMINISTRATIES.map(a => {
+      const eigen = inScope.filter(r => r.administratie === a.id);
+      const km = eigen.reduce((s, r) => s + r.km, 0);
+      const deel = totaalKm > 0 ? Math.round(km / totaalKm * 100) : 0;
+      return `
+        <div class="adm-card">
+          <div class="adm-naam">
+            <span class="swatch" style="background:${a.kleur}"></span>
+            ${escapeHtml(a.naam)}
+          </div>
+          <div class="adm-cijfers">
+            <div class="adm-cijfer">
+              <div class="waarde">${formatKm(km)} km</div>
+              <div class="wat">${deel}% van het totaal</div>
+            </div>
+            <div class="adm-cijfer">
+              <div class="waarde">${formatGeld(km * tarief)}</div>
+              <div class="wat">vergoeding ${jaar}</div>
+            </div>
+            <div class="adm-cijfer">
+              <div class="waarde">${aantalRitten(eigen)}</div>
+              <div class="wat">ritten</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderDashboardLegend(series) {
+    const legend = document.getElementById('dash-legend');
+    // Eén serie heeft geen legenda nodig: de kaarttitel zegt al wat er staat
+    if (series.length < 2) {
+      legend.innerHTML = '';
+      legend.style.display = 'none';
+      return;
+    }
+    legend.style.display = '';
+    legend.innerHTML = series.map(a => `
+      <span class="legend-item">
+        <span class="swatch" style="background:${a.kleur}"></span>${escapeHtml(a.naam)}
+      </span>
+    `).join('');
+  }
+
+  // Rondt een maximum af naar een schaalwaarde die deelbaar is door 4
+  function schaalMax(waarde) {
+    if (!(waarde > 0)) return 100;
+    const grootte = Math.pow(10, Math.floor(Math.log10(waarde)));
+    const stappen = [1, 1.2, 1.6, 2, 2.4, 4, 5, 6, 8, 10];
+    for (const stap of stappen) {
+      if (waarde <= grootte * stap) return grootte * stap;
+    }
+    return grootte * 10;
+  }
+
+  function kolomPad(x, y, breedte, hoogte, radius) {
+    const r = Math.min(radius, breedte / 2, hoogte);
+    return `M${x},${y + hoogte} L${x},${y + r} Q${x},${y} ${x + r},${y}`
+      + ` L${x + breedte - r},${y} Q${x + breedte},${y} ${x + breedte},${y + r}`
+      + ` L${x + breedte},${y + hoogte} Z`;
+  }
+
+  function renderMaandChart(perMaand, series) {
+    const doel = document.getElementById('dash-chart');
+    const tip = document.getElementById('dash-tip');
+    tip.classList.remove('zichtbaar');
+
+    const heeftData = perMaand.some(c => c.totaalKm > 0);
+    if (!heeftData) {
+      doel.innerHTML = '<p class="empty-msg">Nog geen ritten in deze selectie.</p>';
+      return;
+    }
+
+    const breedte = Math.max(320, doel.clientWidth || 640);
+    const hoogte = 280;
+    const marge = { top: 20, rechts: 10, onder: 40, links: 54 };
+    const plotB = breedte - marge.links - marge.rechts;
+    const plotH = hoogte - marge.top - marge.onder;
+    const basis = marge.top + plotH;
+
+    const maxKm = schaalMax(Math.max(...perMaand.map(c => c.totaalKm)));
+    const schaal = km => km / maxKm * plotH;
+    const band = plotB / 12;
+    const balkB = Math.min(24, band * 0.56);
+
+    let drukste = 0;
+    perMaand.forEach((c, i) => { if (c.totaalKm > perMaand[drukste].totaalKm) drukste = i; });
+
+    let svg = `<svg width="${breedte}" height="${hoogte}" viewBox="0 0 ${breedte} ${hoogte}" role="group" aria-label="Kilometers per maand">`;
+
+    // Gridlijnen en y-as
+    for (let i = 0; i <= 4; i++) {
+      const waarde = maxKm / 4 * i;
+      const y = basis - schaal(waarde);
+      svg += `<line x1="${marge.links}" y1="${y}" x2="${breedte - marge.rechts}" y2="${y}" stroke="var(--grid)" stroke-width="1"></line>`;
+      svg += `<text x="${marge.links - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--grijs)" style="font-variant-numeric:tabular-nums">${waarde.toLocaleString('nl-NL')}</text>`;
+    }
+
+    // Kolommen
+    perMaand.forEach((cel, i) => {
+      const x = marge.links + band * i + (band - balkB) / 2;
+      const delen = series
+        .map(a => ({ admin: a, km: cel.km[a.id] || 0 }))
+        .filter(d => d.km > 0);
+
+      let opgeteld = 0;
+      delen.forEach((deel, j) => {
+        const isBovenste = j === delen.length - 1;
+        const y = basis - schaal(opgeteld + deel.km);
+        let h = schaal(deel.km);
+        // 2px tussenruimte in de achtergrondkleur scheidt de segmenten
+        if (!isBovenste) h = Math.max(1, h - 2);
+        svg += isBovenste
+          ? `<path d="${kolomPad(x, y, balkB, Math.max(h, 2), 4)}" fill="${deel.admin.kleur}"></path>`
+          : `<rect x="${x}" y="${y + (schaal(deel.km) - h)}" width="${balkB}" height="${h}" fill="${deel.admin.kleur}"></rect>`;
+        opgeteld += deel.km;
+      });
+
+      // Alleen de uitschieter krijgt een direct label; de rest leest mee op de as
+      if (i === drukste && cel.totaalKm > 0) {
+        svg += `<text x="${x + balkB / 2}" y="${basis - schaal(cel.totaalKm) - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${formatKm(cel.totaalKm)}</text>`;
+      }
+    });
+
+    // Basislijn
+    svg += `<line x1="${marge.links}" y1="${basis}" x2="${breedte - marge.rechts}" y2="${basis}" stroke="var(--rand)" stroke-width="1"></line>`;
+
+    // Maandlabels
+    const stap = band < 30 ? 2 : 1;
+    perMaand.forEach((cel, i) => {
+      if (i % stap !== 0) return;
+      svg += `<text x="${marge.links + band * i + band / 2}" y="${basis + 18}" text-anchor="middle" font-size="11" fill="var(--grijs)">${MAANDEN_KORT[i]}</text>`;
+    });
+
+    // Onzichtbare treffervlakken over de volle hoogte: ruimer dan de balk zelf
+    perMaand.forEach((cel, i) => {
+      svg += `<rect class="chart-band" data-maand="${i}" tabindex="0" x="${marge.links + band * i}" y="${marge.top}" width="${band}" height="${plotH}" aria-label="${MAANDEN[i]}: ${formatKm(cel.totaalKm)} kilometer"></rect>`;
+    });
+
+    svg += '</svg>';
+    doel.innerHTML = svg;
+
+    doel.querySelectorAll('.chart-band').forEach(vlak => {
+      const i = Number(vlak.dataset.maand);
+      const toon = () => toonChartTip(i, perMaand[i], series, marge.links + band * i + band / 2);
+      const verberg = () => tip.classList.remove('zichtbaar');
+      vlak.addEventListener('mouseenter', toon);
+      vlak.addEventListener('mousemove', toon);
+      vlak.addEventListener('focus', toon);
+      vlak.addEventListener('mouseleave', verberg);
+      vlak.addEventListener('blur', verberg);
+    });
+  }
+
+  function toonChartTip(maand, cel, series, midden) {
+    const tip = document.getElementById('dash-tip');
+    const wrap = document.getElementById('dash-chart-wrap');
+    const tarief = huidigTarief();
+
+    const titel = document.createElement('div');
+    titel.className = 'tip-titel';
+    titel.textContent = MAANDEN[maand].charAt(0).toUpperCase() + MAANDEN[maand].slice(1);
+
+    tip.innerHTML = '';
+    tip.appendChild(titel);
+
+    series.forEach(a => {
+      const km = cel.km[a.id] || 0;
+      const rij = document.createElement('div');
+      rij.className = 'tip-rij';
+      const key = document.createElement('span');
+      key.className = 'swatch lijn';
+      key.style.background = a.kleur;
+      const naam = document.createElement('span');
+      naam.className = 'tip-naam';
+      naam.textContent = a.naam;
+      const waarde = document.createElement('span');
+      waarde.className = 'tip-waarde';
+      waarde.textContent = formatKm(km) + ' km';
+      rij.append(key, naam, waarde);
+      tip.appendChild(rij);
+    });
+
+    const totaal = document.createElement('div');
+    totaal.className = 'tip-rij tip-totaal';
+    const totaalNaam = document.createElement('span');
+    totaalNaam.className = 'tip-naam';
+    totaalNaam.textContent = series.length > 1 ? 'Totaal' : 'Vergoeding';
+    const totaalWaarde = document.createElement('span');
+    totaalWaarde.className = 'tip-waarde';
+    totaalWaarde.textContent = series.length > 1
+      ? formatKm(cel.totaalKm) + ' km · ' + formatGeld(cel.totaalKm * tarief)
+      : formatGeld(cel.totaalKm * tarief);
+    totaal.append(totaalNaam, totaalWaarde);
+    tip.appendChild(totaal);
+
+    tip.classList.add('zichtbaar');
+    const maxLinks = wrap.clientWidth - tip.offsetWidth - 4;
+    tip.style.left = Math.max(4, Math.min(midden - tip.offsetWidth / 2, maxLinks)) + 'px';
+    tip.style.top = '4px';
+  }
+
+  function renderMaandMatrix(perMaand, series, tarief) {
+    const meerdere = series.length > 1;
+    let kop1 = '<tr><th rowspan="2" class="maand-naam">Maand</th>';
+    let kop2 = '<tr>';
+
+    series.forEach(a => {
+      kop1 += `<th colspan="2" class="groep scheiding"><span class="legend-item" style="justify-content:center"><span class="swatch" style="background:${a.kleur}"></span>${escapeHtml(a.naam)}</span></th>`;
+      kop2 += '<th class="num scheiding">Km</th><th class="num">Vergoeding</th>';
+    });
+    if (meerdere) {
+      kop1 += '<th colspan="2" class="groep scheiding">Totaal</th>';
+      kop2 += '<th class="num scheiding">Km</th><th class="num">Vergoeding</th>';
+    }
+    kop1 += '<th rowspan="2" class="num scheiding">Ritten</th></tr>';
+    kop2 += '</tr>';
+
+    const leeg = '<span class="nul">–</span>';
+    let rijen = '';
+    perMaand.forEach((cel, i) => {
+      rijen += `<tr><td class="maand-naam">${MAANDEN[i]}</td>`;
+      series.forEach(a => {
+        const km = cel.km[a.id] || 0;
+        rijen += `<td class="num scheiding">${km > 0 ? formatKm(km) : leeg}</td>`;
+        rijen += `<td class="num">${km > 0 ? formatGeld(km * tarief) : leeg}</td>`;
+      });
+      if (meerdere) {
+        rijen += `<td class="num scheiding">${cel.totaalKm > 0 ? formatKm(cel.totaalKm) : leeg}</td>`;
+        rijen += `<td class="num">${cel.totaalKm > 0 ? formatGeld(cel.totaalKm * tarief) : leeg}</td>`;
+      }
+      const aantal = aantalRitten(cel.alleRitten);
+      rijen += `<td class="num scheiding">${aantal > 0 ? aantal : leeg}</td></tr>`;
+    });
+
+    let voet = '<tr><td class="maand-naam">Heel jaar</td>';
+    let jaarKm = 0;
+    series.forEach(a => {
+      const km = perMaand.reduce((som, c) => som + (c.km[a.id] || 0), 0);
+      jaarKm += km;
+      voet += `<td class="num scheiding">${formatKm(km)}</td><td class="num">${formatGeld(km * tarief)}</td>`;
+    });
+    if (meerdere) {
+      voet += `<td class="num scheiding">${formatKm(jaarKm)}</td><td class="num">${formatGeld(jaarKm * tarief)}</td>`;
+    }
+    const alleRitten = perMaand.reduce((lijst, c) => lijst.concat(c.alleRitten), []);
+    voet += `<td class="num scheiding">${aantalRitten(alleRitten)}</td></tr>`;
+
+    document.getElementById('dash-matrix').innerHTML =
+      `<table class="matrix"><thead>${kop1}${kop2}</thead><tbody>${rijen}</tbody><tfoot>${voet}</tfoot></table>`;
+  }
+
+  function renderTopKlanten(inScope, tarief) {
+    const doel = document.getElementById('dash-klanten');
+    const perKlant = new Map();
+
+    inScope.forEach(r => {
+      const naam = (r.doel || '').trim() || 'Zonder omschrijving';
+      if (!perKlant.has(naam)) perKlant.set(naam, { naam, km: 0, ritten: [], administratie: r.administratie });
+      const item = perKlant.get(naam);
+      item.km += r.km;
+      item.ritten.push(r);
+    });
+
+    const top = [...perKlant.values()].sort((a, b) => b.km - a.km).slice(0, 6);
+    if (top.length === 0) {
+      doel.innerHTML = '<p class="empty-msg">Nog geen ritten in deze selectie.</p>';
+      return;
+    }
+
+    const maxKm = top[0].km;
+    doel.innerHTML = top.map(item => {
+      const kleur = administratieKleur(item.administratie);
+      const aantal = aantalRitten(item.ritten);
+      return `
+        <div class="balk-rij">
+          <div class="balk-naam">
+            ${escapeHtml(item.naam)}
+            <span class="adm">${escapeHtml(administratieNaam(item.administratie))} · ${aantal} ${aantal === 1 ? 'rit' : 'ritten'}</span>
+          </div>
+          <div class="balk-spoor">
+            <div class="balk-vulling" style="width:${Math.max(2, item.km / maxKm * 100)}%; background:${kleur}"></div>
+          </div>
+          <div class="balk-waarde">${formatKm(item.km)} km<br><span style="font-weight:500; color:var(--grijs)">${formatGeld(item.km * tarief)}</span></div>
+        </div>
+      `;
+    }).join('');
   }
 
   // ---------- Overzicht per maand ----------
+  function vulOverzichtFilters() {
+    const jaarSelect = document.getElementById('overzicht-jaar');
+    const adminSelect = document.getElementById('overzicht-admin');
+    const jaren = [...new Set(ritten.map(ritJaar))].sort((a, b) => b - a);
+    const vorige = jaarSelect.value;
+
+    jaarSelect.innerHTML = '<option value="">Alle jaren</option>'
+      + jaren.map(j => `<option value="${j}">${j}</option>`).join('');
+    jaarSelect.value = jaren.includes(Number(vorige)) ? vorige : '';
+
+    if (!adminSelect.innerHTML) {
+      adminSelect.innerHTML = '<option value="">Alle administraties</option>' + administratieOptiesHtml();
+      adminSelect.value = '';
+    }
+  }
+
   function renderOverzicht() {
     const container = document.getElementById('overzicht');
-    const tarief = instellingen.tarief != null ? instellingen.tarief : 0.23;
+    const tarief = huidigTarief();
+
+    vulOverzichtFilters();
+    const jaarFilter = document.getElementById('overzicht-jaar').value;
+    const adminFilter = document.getElementById('overzicht-admin').value;
 
     if (ritten.length === 0) {
       container.innerHTML = '<p class="empty-msg">Nog geen ritten geregistreerd.</p>';
       return;
     }
 
+    const zichtbaar = ritten.filter(r =>
+      (!jaarFilter || ritJaar(r) === Number(jaarFilter))
+      && (!adminFilter || r.administratie === adminFilter)
+    );
+
+    if (zichtbaar.length === 0) {
+      container.innerHTML = '<p class="empty-msg">Geen ritten in deze selectie.</p>';
+      return;
+    }
+
     // Sorteer aflopend op datum
-    const gesorteerd = [...ritten].sort((a, b) => b.datum.localeCompare(a.datum));
+    const gesorteerd = [...zichtbaar].sort((a, b) => b.datum.localeCompare(a.datum));
 
     // Groepeer per jaar-maand
     const groepen = {};
@@ -1217,12 +1975,20 @@
       const totaalKm = ritenMaand.reduce((s, r) => s + r.km, 0);
       const totaalVergoeding = totaalKm * tarief;
 
+      const split = ADMINISTRATIES
+        .map(a => ({ a, km: ritenMaand.filter(r => r.administratie === a.id).reduce((s, r) => s + r.km, 0) }))
+        .filter(d => d.km > 0);
+
       html += `
         <tr class="month-header">
-          <td colspan="6">${maandNaam(jaar, maand - 1)} &mdash; ${formatKm(totaalKm)} km, ${formatGeld(totaalVergoeding)}</td>
+          <td colspan="5">
+            ${maandNaam(jaar, maand - 1)}
+            ${split.length > 1 ? `<span class="maand-split">${split.map(d => `${escapeHtml(d.a.naam)} ${formatKm(d.km)} km`).join(' · ')}</span>` : ''}
+          </td>
+          <td colspan="2" class="num">${formatKm(totaalKm)} km &middot; ${formatGeld(totaalVergoeding)}</td>
         </tr>
         <tr>
-          <th>Datum</th><th>Van</th><th>Naar</th><th>Doel</th><th class="right">Km</th><th class="right">Acties</th>
+          <th>Datum</th><th>Adm.</th><th>Van</th><th>Naar</th><th>Doel</th><th class="right">Km</th><th class="right">Acties</th>
         </tr>
       `;
 
@@ -1248,6 +2014,7 @@
             html += '<tr' + (r.isRetour ? ' class="retour-rij"' : '') + '>';
             if (i === 0) {
               html += `<td rowspan="${totaalRows}">${formatDatum(r.datum)}<br>${badges.join(' ')}</td>`;
+              html += `<td rowspan="${totaalRows}">${escapeHtml(administratieNaam(r.administratie))}</td>`;
             }
             html += `
               <td>${escapeHtml(r.van)}</td>
@@ -1277,6 +2044,7 @@
             html += `
               <tr>
                 <td rowspan="2">${formatDatum(heen.datum)}<br><span class="retour-badge">&#x21c4; Retour</span></td>
+                <td rowspan="2">${escapeHtml(administratieNaam(heen.administratie))}</td>
                 <td>${escapeHtml(heen.van)}</td>
                 <td>${escapeHtml(heen.naar)}</td>
                 <td>${escapeHtml(heen.doel)}</td>
@@ -1305,6 +2073,7 @@
           html += `
             <tr>
               <td>${formatDatum(rit.datum)}</td>
+              <td>${escapeHtml(administratieNaam(rit.administratie))}</td>
               <td>${escapeHtml(rit.van)}</td>
               <td>${escapeHtml(rit.naar)}</td>
               <td>${escapeHtml(rit.doel)}</td>
@@ -1363,6 +2132,8 @@
         instellingen = data.instellingen && typeof data.instellingen === 'object'
           ? data.instellingen
           : { thuisadres: '', tarief: 0.23 };
+        migreerRitten(ritten);
+        if (!instellingen.laatsteAdministratie) instellingen.laatsteAdministratie = 'silva';
 
         bewaar('km-ritten', ritten);
         bewaar('km-klanten', klanten);
@@ -1372,7 +2143,7 @@
         instellingenLaden();
         klantenRender();
         renderOverzicht();
-        renderStats();
+        renderDashboard();
         alert('Gegevens succesvol geimporteerd.');
       } catch (err) {
         alert('Kon het bestand niet lezen. Is het een geldig export-bestand?');
@@ -1385,6 +2156,7 @@
   function vulExportFilters() {
     const jaarSelect = document.getElementById('export-jaar');
     const klantSelect = document.getElementById('export-klant');
+    const adminSelect = document.getElementById('export-administratie');
     const huidigeJaar = jaarSelect.value;
     const huidigeKlant = klantSelect.value;
 
@@ -1393,7 +2165,12 @@
       + jaren.map(j => `<option value="${j}">${j}</option>`).join('');
     jaarSelect.value = jaren.includes(Number(huidigeJaar)) ? huidigeJaar : '';
 
-    const doelen = [...new Set(ritten.map(r => r.doel).filter(d => d))].sort((a, b) => a.localeCompare(b));
+    if (!adminSelect.innerHTML) {
+      adminSelect.innerHTML = administratieOptiesHtml();
+      adminSelect.value = instellingen.laatsteAdministratie || 'silva';
+    }
+
+    const doelen = [...new Set(ritten.filter(r => r.administratie === adminSelect.value).map(r => r.doel).filter(d => d))].sort((a, b) => a.localeCompare(b));
     klantSelect.innerHTML = '<option value="">Alle klanten</option>'
       + doelen.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
     klantSelect.value = doelen.includes(huidigeKlant) ? huidigeKlant : '';
@@ -1404,8 +2181,10 @@
     const jaarFilter = document.getElementById('export-jaar').value;
     const maandFilter = document.getElementById('export-maand').value;
     const klantFilter = document.getElementById('export-klant').value;
+    const adminFilter = document.getElementById('export-administratie').value;
 
     const gefilterd = ritten.filter(r => {
+      if (r.administratie !== adminFilter) return false;
       const d = new Date(r.datum);
       if (jaarFilter && d.getFullYear() !== Number(jaarFilter)) return false;
       if (maandFilter && d.getMonth() !== Number(maandFilter)) return false;
@@ -1415,7 +2194,7 @@
 
     const gesorteerd = [...gefilterd].sort((a, b) => a.datum.localeCompare(b.datum));
 
-    const rijen = [['Datum', 'Van', 'Naar', 'Kilometers', 'Vergoeding', 'Doel']];
+    const rijen = [['Datum', 'Van', 'Naar', 'Kilometers', 'Vergoeding', 'Doel', 'Administratie']];
 
     const perMaand = new Map();
     gesorteerd.forEach(r => {
@@ -1433,7 +2212,8 @@
           r.naar,
           r.km.toFixed(1).replace('.', ','),
           (r.km * tarief).toFixed(2).replace('.', ','),
-          r.doel
+          r.doel,
+          administratieNaam(r.administratie)
         ]);
       });
       const totKm = maandRitten.reduce((s, r) => s + r.km, 0);
@@ -1444,6 +2224,7 @@
         '',
         totKm.toFixed(1).replace('.', ','),
         totVergoeding.toFixed(2).replace('.', ','),
+        '',
         ''
       ]);
     });
@@ -1456,7 +2237,7 @@
       return tekst;
     }).join(';')).join('\r\n');
 
-    let naamDelen = ['kilometerregistratie'];
+    let naamDelen = ['kilometerregistratie', administratieSlug(adminFilter)];
     if (jaarFilter) naamDelen.push(jaarFilter);
     if (maandFilter) naamDelen.push(String(Number(maandFilter) + 1).padStart(2, '0'));
     if (klantFilter) naamDelen.push(klantFilter.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
@@ -1465,11 +2246,15 @@
     download(`${naamDelen.join('-')}.csv`, '﻿' + csv, 'text/csv;charset=utf-8');
   }
 
+  document.getElementById('export-administratie').addEventListener('change', () => {
+    vulExportFilters();
+  });
+
   // ---------- Init ----------
   instellingenLaden();
   klantenRender();
   renderOverzicht();
-  renderStats();
+  renderDashboard();
   vulExportFilters();
   adresAutocompleteKoppelen(document.getElementById('nieuwe-klant-adres'));
   adresAutocompleteKoppelen(document.getElementById('thuisadres'));
@@ -1479,6 +2264,15 @@
 
   // Standaard datum van vandaag invullen
   document.getElementById('rit-datum').value = new Date().toISOString().slice(0, 10);
+
+  // De grafiek wordt op de werkelijke breedte getekend, dus opnieuw bij resize
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (document.getElementById('tab-dashboard').classList.contains('active')) renderDashboard();
+    }, 150);
+  });
 </script>
 </body>
 </html>
