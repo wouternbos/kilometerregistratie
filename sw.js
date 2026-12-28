@@ -1,5 +1,5 @@
 // Eenvoudige offline-cache: de app zelf werkt offline, adres- en routezoeken heeft internet nodig.
-const CACHE = 'km-v1';
+const CACHE = 'km-v2';
 const BESTANDEN = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

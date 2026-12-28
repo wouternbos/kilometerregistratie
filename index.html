@@ -568,6 +568,25 @@
 
         <hr class="sep">
 
+        <h3 style="font-size: 1em;">Projecten</h3>
+        <p style="font-size:0.85em;color:#666;margin-top:0">Projecten horen bij een administratie en zijn te kiezen bij een rit. Een project dat nog ritten bevat kun je niet verwijderen.</p>
+        <div id="projecten-lijst"></div>
+        <div class="klant-row">
+          <div class="field">
+            <label for="nieuw-project-admin">Administratie</label>
+            <select id="nieuw-project-admin"></select>
+          </div>
+          <div class="field">
+            <label for="nieuw-project-naam">Projectnaam</label>
+            <input type="text" id="nieuw-project-naam" placeholder="Projectnaam" onkeydown="if(event.key==='Enter')projectToevoegen()">
+          </div>
+          <div>
+            <button class="secondary" onclick="projectToevoegen()">+ Project toevoegen</button>
+          </div>
+        </div>
+
+        <hr class="sep">
+
         <h3 style="font-size: 1em;">Klanten</h3>
         <div id="klanten-lijst"></div>
 
@@ -605,6 +624,10 @@
         <div class="field">
           <label for="rit-administratie">Administratie</label>
           <select id="rit-administratie"></select>
+        </div>
+        <div class="field">
+          <label for="rit-project">Project</label>
+          <select id="rit-project"></select>
         </div>
       </div>
       <div class="form-grid">
@@ -721,6 +744,12 @@
           <label for="export-administratie">Administratie</label>
           <select id="export-administratie"></select>
         </div>
+        <div class="field">
+          <label for="export-project">Project</label>
+          <select id="export-project">
+            <option value="">Alle projecten</option>
+          </select>
+        </div>
       </div>
       <div class="actions-row">
         <button class="amber" onclick="exportCSV()">Export CSV</button>
@@ -805,6 +834,29 @@
     bewaar('km-administraties', ADMINISTRATIES);
   }
 
+  // ---------- Projecten (horen bij een administratie) ----------
+  let PROJECTEN = [];
+  function project(id) {
+    return PROJECTEN.find(p => p.id === id) || null;
+  }
+  function projectNaam(id) {
+    const p = project(id);
+    return p ? p.naam : '';
+  }
+  function projectenVan(adminId) {
+    return PROJECTEN.filter(p => p.administratie === adminId);
+  }
+  function projectOptiesHtml(adminId, leegLabel) {
+    return `<option value="">${leegLabel}</option>`
+      + projectenVan(adminId).map(p => `<option value="${p.id}">${escapeHtml(p.naam)}</option>`).join('');
+  }
+  function projectenBepalen(opgeslagen) {
+    return Array.isArray(opgeslagen) ? opgeslagen.filter(p => p && p.id && p.naam && p.administratie) : [];
+  }
+  function projectenBewaren() {
+    bewaar('km-projecten', PROJECTEN);
+  }
+
   let ritten = laad('km-ritten', []);
   let klanten = laad('km-klanten', []);
   let routes = laad('km-routes', {});
@@ -813,6 +865,7 @@
 
   ADMINISTRATIES = administratiesBepalen(laad('km-administraties', null), ritten);
   administratiesBewaren();
+  PROJECTEN = projectenBepalen(laad('km-projecten', []));
   if (migreerRitten(ritten)) {
     bewaar('km-ritten', ritten);
   }
@@ -903,6 +956,7 @@
     administratiesBewaren();
     instellingenLaden();
     administratiesRender();
+    projectenRender();
     const exp = document.getElementById('export-administratie');
     if (exp) exp.innerHTML = '';
     renderOverzicht();
@@ -924,11 +978,88 @@
   function administratieVerwijderen(id) {
     if (ritten.some(r => r.administratie === id) || ADMINISTRATIES.length < 2) return;
     ADMINISTRATIES = ADMINISTRATIES.filter(a => a.id !== id);
+    PROJECTEN = PROJECTEN.filter(p => p.administratie !== id);
+    projectenBewaren();
     if (instellingen.laatsteAdministratie === id) {
       instellingen.laatsteAdministratie = ADMINISTRATIES[0].id;
       bewaar('km-instellingen', instellingen);
     }
     administratieOpslaanEnVerversen();
+  }
+
+  // ---------- Projecten beheren ----------
+  function projectenRender() {
+    const lijst = document.getElementById('projecten-lijst');
+    const adminSelect = document.getElementById('nieuw-project-admin');
+    const gekozen = adminSelect.value;
+    adminSelect.innerHTML = administratieOptiesHtml();
+    adminSelect.value = ADMINISTRATIES.some(a => a.id === gekozen) ? gekozen : (instellingen.laatsteAdministratie || ADMINISTRATIES[0].id);
+
+    if (!PROJECTEN.length) {
+      lijst.innerHTML = '<p class="empty-msg">Nog geen projecten.</p>';
+      return;
+    }
+    lijst.innerHTML = ADMINISTRATIES.filter(a => projectenVan(a.id).length).map(a => `
+      <div style="font-size:0.85em;color:#666;margin:8px 0 4px"><span class="swatch" style="background:${a.kleur}"></span> ${escapeHtml(a.naam)}</div>
+      ${projectenVan(a.id).map(p => {
+        const inGebruik = ritten.some(r => r.project === p.id);
+        const verwijder = inGebruik ? '' : `<button class="secondary" onclick="projectVerwijderen('${p.id}')">Verwijderen</button>`;
+        return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <input type="text" value="${escapeHtml(p.naam)}" aria-label="Naam project" onchange="projectHernoemen('${p.id}', this.value)">
+          ${verwijder}
+        </div>`;
+      }).join('')}
+    `).join('');
+  }
+  function projectenVerversen() {
+    projectenBewaren();
+    projectenRender();
+    ritProjectVullen();
+    const exp = document.getElementById('export-project');
+    if (exp) vulExportFilters();
+    renderOverzicht();
+  }
+  function projectToevoegen() {
+    const naamVeld = document.getElementById('nieuw-project-naam');
+    const adminId = document.getElementById('nieuw-project-admin').value;
+    const naam = naamVeld.value.trim();
+    if (!naam || !adminId) return;
+    if (projectenVan(adminId).some(p => p.naam.toLowerCase() === naam.toLowerCase())) {
+      alert('Deze administratie heeft al een project met die naam.');
+      return;
+    }
+    PROJECTEN.push({ id: 'p' + Date.now().toString(36), naam, administratie: adminId });
+    naamVeld.value = '';
+    projectenVerversen();
+  }
+  function projectHernoemen(id, naam) {
+    naam = naam.trim();
+    const p = project(id);
+    if (!p) return;
+    if (!naam || projectenVan(p.administratie).some(x => x.id !== id && x.naam.toLowerCase() === naam.toLowerCase())) {
+      projectenRender();
+      return;
+    }
+    p.naam = naam;
+    projectenVerversen();
+  }
+  function projectVerwijderen(id) {
+    if (ritten.some(r => r.project === id)) return;
+    PROJECTEN = PROJECTEN.filter(p => p.id !== id);
+    projectenVerversen();
+  }
+  // Vult de projectkeuze in het ritformulier met de projecten van de gekozen administratie
+  function ritProjectVullen(gekozenId) {
+    const select = document.getElementById('rit-project');
+    const behouden = gekozenId !== undefined ? gekozenId : select.value;
+    select.innerHTML = projectOptiesHtml(document.getElementById('rit-administratie').value, 'Geen project');
+    select.value = projectenVan(document.getElementById('rit-administratie').value).some(p => p.id === behouden) ? behouden : '';
+  }
+  // Toont de administratie met eventueel het project eronder (voor het overzicht)
+  function adminCelHtml(rit) {
+    const naam = projectNaam(rit.project);
+    return escapeHtml(administratieNaam(rit.administratie))
+      + (naam ? `<br><span class="maand-split">${escapeHtml(naam)}</span>` : '');
   }
 
   // ---------- Instellingen ----------
@@ -937,6 +1068,7 @@
     document.getElementById('tarief').value = instellingen.tarief != null ? instellingen.tarief : 0.23;
     document.getElementById('rit-administratie').innerHTML = administratieOptiesHtml();
     document.getElementById('rit-administratie').value = instellingen.laatsteAdministratie || ADMINISTRATIES[0].id;
+    ritProjectVullen('');
   }
 
   document.getElementById('thuisadres').addEventListener('change', () => {
@@ -955,6 +1087,7 @@
   document.getElementById('rit-administratie').addEventListener('change', () => {
     instellingen.laatsteAdministratie = document.getElementById('rit-administratie').value;
     bewaar('km-instellingen', instellingen);
+    ritProjectVullen('');
   });
 
   // ---------- Adres-suggesties (Nominatim / OpenStreetMap) ----------
@@ -1368,6 +1501,7 @@
     const naar = document.getElementById('rit-naar').value.trim();
     const doel = document.getElementById('rit-doel').value.trim();
     const administratie = document.getElementById('rit-administratie').value;
+    const project = document.getElementById('rit-project').value || undefined;
     const heeftTussenstops = tussenstops.length > 0;
 
     if (heeftTussenstops) {
@@ -1417,7 +1551,7 @@
         routes[routeKey(leg.van, leg.naar)] = leg.km;
         const ritObj = {
           id: Date.now().toString() + '-' + i,
-          datum, van: leg.van, naar: leg.naar, km: leg.km, doel, administratie,
+          datum, van: leg.van, naar: leg.naar, km: leg.km, doel, administratie, project,
           groepId, groepVolgorde: i, groepAantal: legData.length
         };
         ritten.push(ritObj);
@@ -1429,7 +1563,7 @@
           routes[routeKey(leg.naar, leg.van)] = leg.km;
           ritten.push({
             id: Date.now().toString() + '-r' + i,
-            datum, van: leg.naar, naar: leg.van, km: leg.km, doel, administratie,
+            datum, van: leg.naar, naar: leg.van, km: leg.km, doel, administratie, project,
             groepId, groepVolgorde: legData.length + i, groepAantal: legData.length * 2,
             isRetour: true
           });
@@ -1468,17 +1602,17 @@
         const oudeRit = ritten[index];
         if (retour) {
           const paarId = oudeRit.retourPaarId || Date.now().toString() + '-paar';
-          ritten[index] = { id: bewerkRitId, datum, van, naar, km, doel, administratie, retourPaarId: paarId, retourRichting: 'heen' };
+          ritten[index] = { id: bewerkRitId, datum, van, naar, km, doel, administratie, project, retourPaarId: paarId, retourRichting: 'heen' };
           const terugId = oudeRit.retourPaarId
             ? ritten.find(r => r.retourPaarId === oudeRit.retourPaarId && r.id !== bewerkRitId)?.id
             : null;
           if (terugId) {
             const terugIndex = ritten.findIndex(r => r.id === terugId);
-            ritten[terugIndex] = { id: terugId, datum, van: naar, naar: van, km: kmRetour, doel, administratie, retourPaarId: paarId, retourRichting: 'terug' };
+            ritten[terugIndex] = { id: terugId, datum, van: naar, naar: van, km: kmRetour, doel, administratie, project, retourPaarId: paarId, retourRichting: 'terug' };
           } else {
             ritten.splice(index + 1, 0, {
               id: Date.now().toString() + '-t',
-              datum, van: naar, naar: van, km: kmRetour, doel, administratie,
+              datum, van: naar, naar: van, km: kmRetour, doel, administratie, project,
               retourPaarId: paarId, retourRichting: 'terug'
             });
           }
@@ -1486,7 +1620,7 @@
           if (oudeRit.retourPaarId) {
             ritten = ritten.filter(r => !(r.retourPaarId === oudeRit.retourPaarId && r.id !== bewerkRitId));
           }
-          ritten[ritten.findIndex(r => r.id === bewerkRitId)] = { id: bewerkRitId, datum, van, naar, km, doel, administratie };
+          ritten[ritten.findIndex(r => r.id === bewerkRitId)] = { id: bewerkRitId, datum, van, naar, km, doel, administratie, project };
         }
       }
       bewerkRitId = null;
@@ -1494,18 +1628,18 @@
       const paarId = Date.now().toString() + '-paar';
       ritten.push({
         id: Date.now().toString() + '-h',
-        datum, van, naar, km, doel, administratie,
+        datum, van, naar, km, doel, administratie, project,
         retourPaarId: paarId, retourRichting: 'heen'
       });
       ritten.push({
         id: Date.now().toString() + '-t',
-        datum, van: naar, naar: van, km: kmRetour, doel, administratie,
+        datum, van: naar, naar: van, km: kmRetour, doel, administratie, project,
         retourPaarId: paarId, retourRichting: 'terug'
       });
     } else {
       ritten.push({
         id: Date.now().toString(),
-        datum, van, naar, km, doel, administratie
+        datum, van, naar, km, doel, administratie, project
       });
     }
     bewaar('km-ritten', ritten);
@@ -1530,6 +1664,7 @@
     document.getElementById('rit-naar').value = editRit.naar;
     document.getElementById('rit-doel').value = editRit.doel;
     document.getElementById('rit-administratie').value = editRit.administratie;
+    ritProjectVullen(editRit.project || '');
     document.getElementById('rit-retour').checked = !!editRit.retourPaarId;
     document.getElementById('rit-km').value = editRit.km;
     if (editRit.retourPaarId) {
@@ -1558,6 +1693,7 @@
     document.getElementById('retour-km-veld').style.display = 'none';
     document.getElementById('rit-retour-multi').checked = false;
     document.getElementById('rit-administratie').value = instellingen.laatsteAdministratie || ADMINISTRATIES[0].id;
+    ritProjectVullen('');
     document.getElementById('rit-submit-btn').textContent = 'Rit toevoegen';
     document.getElementById('rit-cancel-btn').style.display = 'none';
     renderTussenstops();
@@ -2085,7 +2221,7 @@
             html += '<tr' + (r.isRetour ? ' class="retour-rij"' : '') + '>';
             if (i === 0) {
               html += `<td rowspan="${totaalRows}">${formatDatum(r.datum)}<br>${badges.join(' ')}</td>`;
-              html += `<td rowspan="${totaalRows}">${escapeHtml(administratieNaam(r.administratie))}</td>`;
+              html += `<td rowspan="${totaalRows}">${adminCelHtml(r)}</td>`;
             }
             html += `
               <td>${escapeHtml(r.van)}</td>
@@ -2115,7 +2251,7 @@
             html += `
               <tr>
                 <td rowspan="2">${formatDatum(heen.datum)}<br><span class="retour-badge">&#x21c4; Retour</span></td>
-                <td rowspan="2">${escapeHtml(administratieNaam(heen.administratie))}</td>
+                <td rowspan="2">${adminCelHtml(heen)}</td>
                 <td>${escapeHtml(heen.van)}</td>
                 <td>${escapeHtml(heen.naar)}</td>
                 <td>${escapeHtml(heen.doel)}</td>
@@ -2144,7 +2280,7 @@
           html += `
             <tr>
               <td>${formatDatum(rit.datum)}</td>
-              <td>${escapeHtml(administratieNaam(rit.administratie))}</td>
+              <td>${adminCelHtml(rit)}</td>
               <td>${escapeHtml(rit.van)}</td>
               <td>${escapeHtml(rit.naar)}</td>
               <td>${escapeHtml(rit.doel)}</td>
@@ -2184,7 +2320,7 @@
   }
 
   function exportJSON() {
-    const data = { ritten, klanten, routes, instellingen, administraties: ADMINISTRATIES };
+    const data = { ritten, klanten, routes, instellingen, administraties: ADMINISTRATIES, projecten: PROJECTEN };
     const datumStr = new Date().toISOString().slice(0, 10);
     download(`kilometerregistratie-backup-${datumStr}.json`, JSON.stringify(data, null, 2), 'application/json');
   }
@@ -2204,9 +2340,11 @@
           ? data.instellingen
           : { thuisadres: '', tarief: 0.23 };
         ADMINISTRATIES = administratiesBepalen(data.administraties, ritten);
+        PROJECTEN = projectenBepalen(data.projecten);
         migreerRitten(ritten);
         if (!ADMINISTRATIES.some(a => a.id === instellingen.laatsteAdministratie)) instellingen.laatsteAdministratie = ADMINISTRATIES[0].id;
         administratiesBewaren();
+        projectenBewaren();
 
         bewaar('km-ritten', ritten);
         bewaar('km-klanten', klanten);
@@ -2215,6 +2353,7 @@
 
         instellingenLaden();
         administratiesRender();
+        projectenRender();
         klantenRender();
         renderOverzicht();
         renderDashboard();
@@ -2248,6 +2387,11 @@
     klantSelect.innerHTML = '<option value="">Alle klanten</option>'
       + doelen.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
     klantSelect.value = doelen.includes(huidigeKlant) ? huidigeKlant : '';
+
+    const projectSelect = document.getElementById('export-project');
+    const huidigProject = projectSelect.value;
+    projectSelect.innerHTML = projectOptiesHtml(adminSelect.value, 'Alle projecten');
+    projectSelect.value = projectenVan(adminSelect.value).some(p => p.id === huidigProject) ? huidigProject : '';
   }
 
   function exportCSV() {
@@ -2256,6 +2400,7 @@
     const maandFilter = document.getElementById('export-maand').value;
     const klantFilter = document.getElementById('export-klant').value;
     const adminFilter = document.getElementById('export-administratie').value;
+    const projectFilter = document.getElementById('export-project').value;
 
     const gefilterd = ritten.filter(r => {
       if (r.administratie !== adminFilter) return false;
@@ -2263,12 +2408,13 @@
       if (jaarFilter && d.getFullYear() !== Number(jaarFilter)) return false;
       if (maandFilter && d.getMonth() !== Number(maandFilter)) return false;
       if (klantFilter && r.doel !== klantFilter) return false;
+      if (projectFilter && r.project !== projectFilter) return false;
       return true;
     });
 
     const gesorteerd = [...gefilterd].sort((a, b) => a.datum.localeCompare(b.datum));
 
-    const rijen = [['Datum', 'Van', 'Naar', 'Kilometers', 'Vergoeding', 'Doel', 'Administratie']];
+    const rijen = [['Datum', 'Van', 'Naar', 'Kilometers', 'Vergoeding', 'Doel', 'Administratie', 'Project']];
 
     const perMaand = new Map();
     gesorteerd.forEach(r => {
@@ -2287,7 +2433,8 @@
           r.km.toFixed(1).replace('.', ','),
           (r.km * tarief).toFixed(2).replace('.', ','),
           r.doel,
-          administratieNaam(r.administratie)
+          administratieNaam(r.administratie),
+          projectNaam(r.project)
         ]);
       });
       const totKm = maandRitten.reduce((s, r) => s + r.km, 0);
@@ -2298,6 +2445,7 @@
         '',
         totKm.toFixed(1).replace('.', ','),
         totVergoeding.toFixed(2).replace('.', ','),
+        '',
         '',
         ''
       ]);
@@ -2315,7 +2463,8 @@
     if (jaarFilter) naamDelen.push(jaarFilter);
     if (maandFilter) naamDelen.push(String(Number(maandFilter) + 1).padStart(2, '0'));
     if (klantFilter) naamDelen.push(klantFilter.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-    if (!jaarFilter && !maandFilter && !klantFilter) naamDelen.push(new Date().toISOString().slice(0, 10));
+    if (projectFilter) naamDelen.push(projectNaam(projectFilter).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    if (!jaarFilter && !maandFilter && !klantFilter && !projectFilter) naamDelen.push(new Date().toISOString().slice(0, 10));
 
     download(`${naamDelen.join('-')}.csv`, '﻿' + csv, 'text/csv;charset=utf-8');
   }
@@ -2327,6 +2476,7 @@
   // ---------- Init ----------
   instellingenLaden();
   administratiesRender();
+  projectenRender();
   klantenRender();
   renderOverzicht();
   renderDashboard();
