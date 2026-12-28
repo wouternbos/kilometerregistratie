@@ -1,0 +1,14 @@
+{
+  "name": "Kilometerregistratie",
+  "short_name": "Kilometers",
+  "description": "Houd je zakelijke kilometers bij. Gegevens blijven in je eigen browser.",
+  "lang": "nl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#1E3A6E",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
